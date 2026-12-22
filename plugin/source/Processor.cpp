@@ -397,6 +397,7 @@ void TB303Processor::syncToHost (Engine& e, int numSamples) {
     if (std::abs (bpm - lastBpm) > 1e-9) { e.setBpm (bpm); lastBpm = bpm; bpmForUi.store (bpm); }
     if (hostPlaying != playing) {
         playing = hostPlaying; e.play (playing); firedG = LLONG_MIN; expectPpq = NAN;
+        playingForUi.store (playing);
         if (!playing) stepForUi.store (-1);
     }
     if (!playing) return;

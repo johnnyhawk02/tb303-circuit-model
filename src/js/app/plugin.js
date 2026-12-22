@@ -35,7 +35,9 @@ if (tbPlugin) {
     if (m.type === 'ping') send({ type: 'pong' }); // the plug-in checks the page is still alive
     else if (m.type === 'step') markStep(m.step);
     else if (m.type === 'param') applyParam(m.m);
-    else if (m.type === 'bpm') { if (typeof m.value === 'number' && isFinite(m.value)) { state.bpm = Math.round(m.value * 100) / 100; bpmVal.textContent = state.bpm; } }
+    // the DAW's tempo and transport, shown where the web app has its Tempo readout and Play button (both read-only here)
+    else if (m.type === 'bpm') { if (typeof m.value === 'number' && isFinite(m.value)) { state.bpm = Math.round(m.value * 100) / 100; bpmVal.textContent = Math.round(state.bpm); } }
+    else if (m.type === 'play') { playBtn.setAttribute('aria-pressed', !!m.value); playBtn.setAttribute('aria-label', m.value ? 'DAW playing' : 'DAW stopped'); }
     else if (m.type === 'midi' && Array.isArray(m.data)) onMidi({ data: m.data });
     // Cmd+C / Cmd+V / Cmd+Z, which the DAW's Edit menu would otherwise take: replayed as the keydown the page listens for
     else if (m.type === 'key' && /^[a-z]$/.test(m.key)) {
