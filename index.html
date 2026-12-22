@@ -811,8 +811,10 @@ html.fit dialog#options .lcd-mode .seg button { height: var(--ctl-h); padding: 0
 .opt-install { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .opt-install #opt-install-msg { color: var(--mute); }
 
-/* Inside the VST3 plug-in the DAW's transport and tempo run it: no Play button, Tempo dial or Install app */
-html[data-plugin] #play, html[data-plugin] .top .bpm, html[data-plugin] .opt-install { display: none; }
+/* Inside the VST3 plug-in the DAW's transport and tempo run it: Play is a light that follows the DAW's transport and the
+   tempo readout shows the DAW's tempo, so the top bar reads as the web app's; no Tempo dial, no Install app */
+html[data-plugin] #play, html[data-plugin] .top .bpm-read { pointer-events: none; }
+html[data-plugin] .top #bpm, html[data-plugin] .opt-install { display: none; }
 
 /* Screen text is not selectable (a drag or double-click on a label must not highlight it), except where you type. */
 html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -977,7 +979,7 @@ dialog#cseq .cs-foot #cseq-done { margin-left: auto; min-width: 80px; }
 /* Seq on/off: a small switch by Play (the plug-in shows it too). Off, the sequencer stops and MIDI notes play the synth,
    so Play is dimmed; the Tempo dial stays for the tempo-synced delay. On is inked like the FX On buttons. */
 .top .seqbtn { height: 20px !important; padding: 0 6px; font: var(--fs-s)/1 var(--font-body); }
-html:not([data-plugin]) .top .seqbtn { margin-left: -6px; }
+.top .seqbtn { margin-left: -6px; }
 .top .seqbtn[aria-pressed=true] { background: var(--ink); color: var(--glass); text-shadow: none; }
 [data-lcdmode=colour] .top .seqbtn[aria-pressed=true] { background: var(--accent); border-color: var(--accent); }
 html[data-seqoff] .top #play { opacity: .35; }
@@ -5381,7 +5383,9 @@ if (tbPlugin) {
     if (m.type === 'ping') send({ type: 'pong' }); // the plug-in checks the page is still alive
     else if (m.type === 'step') markStep(m.step);
     else if (m.type === 'param') applyParam(m.m);
-    else if (m.type === 'bpm') { if (typeof m.value === 'number' && isFinite(m.value)) { state.bpm = Math.round(m.value * 100) / 100; bpmVal.textContent = state.bpm; } }
+    // the DAW's tempo and transport, shown where the web app has its Tempo readout and Play button (both read-only here)
+    else if (m.type === 'bpm') { if (typeof m.value === 'number' && isFinite(m.value)) { state.bpm = Math.round(m.value * 100) / 100; bpmVal.textContent = Math.round(state.bpm); } }
+    else if (m.type === 'play') { playBtn.setAttribute('aria-pressed', !!m.value); playBtn.setAttribute('aria-label', m.value ? 'DAW playing' : 'DAW stopped'); }
     else if (m.type === 'midi' && Array.isArray(m.data)) onMidi({ data: m.data });
     // Cmd+C / Cmd+V / Cmd+Z, which the DAW's Edit menu would otherwise take: replayed as the keydown the page listens for
     else if (m.type === 'key' && /^[a-z]$/.test(m.key)) {

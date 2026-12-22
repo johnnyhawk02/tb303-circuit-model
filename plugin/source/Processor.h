@@ -26,7 +26,9 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0; }
+    // the delay and reverbs ring on after the last note (up to about 8 s with long feedback): hosts that stop processing
+    // a silent plug-in, or bounce and freeze only as far as the last note, keep running it this much longer
+    double getTailLengthSeconds() const override { return 10.0; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}
@@ -41,6 +43,7 @@ public:
     std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& url) const;
     int uiStep() const { return stepForUi.load(); }
     double uiBpm() const { return bpmForUi.load(); }
+    bool uiPlaying() const { return playingForUi.load(); } // the DAW's transport, for the page's play light
     bool popMidi (int& status, int& d1, int& d2);    // CC from the DAW track, for the page's MIDI map
     // DAW parameters (every knob, the effect switches, the wave switch), kept in step with the page both ways
     void uiTick (const std::function<void (const juce::var&)>& toPage); // ends idle gestures, sends automation moves to the page
@@ -93,7 +96,7 @@ private:
     // handed between threads
     std::atomic<Engine*> pendingEngine { nullptr }, retiredEngine { nullptr };
     std::mutex queueLock; std::vector<Msg> queue;
-    std::atomic<int> stepForUi { -1 }; std::atomic<double> bpmForUi { 120 };
+    std::atomic<int> stepForUi { -1 }; std::atomic<double> bpmForUi { 120 }; std::atomic<bool> playingForUi { false };
     std::atomic<int> midiSlot { -1 };                   // a pattern a MIDI note picked, for the timer to load
     int transposeNow = 0;                               // audio thread: the root note from MIDI, semitones above C1
     juce::AbstractFifo midiFifo { 256 }; std::array<std::array<int, 3>, 256> midiBuf {};

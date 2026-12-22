@@ -18,21 +18,21 @@ public:
     }
     ~TB303Editor() override { tbRemoveKeyMonitor (keyMonitor); proc.endGestures(); proc.onStateLoaded = nullptr; proc.onSave = nullptr; }
 
-    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff181412)); }
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff0b0c0a)); }
     void resized() override { if (browser) browser->setBounds (getLocalBounds()); }
 
 private:
     TB303Processor& proc;
     std::unique_ptr<juce::WebBrowserComponent> browser;
     std::unique_ptr<juce::FileChooser> chooser;
-    int sentStep = -2; double sentBpm = -1; bool ready = false, typing = false;
+    int sentStep = -2, sentPlay = -1; double sentBpm = -1; bool ready = false, typing = false;
     void* keyMonitor = nullptr; bool keyMonitorTried = false;
     // keeping the page alive: whether the window was on screen at the last tick, and when the page last answered a ping
     bool wasShown = false, everShown = false, modal = false; double lastPong = 0, lastPing = 0, lastRebuild = 0;
     static double now() { return juce::Time::getMillisecondCounterHiRes(); }
 
     void makeBrowser() {
-        ready = false; modal = false; sentStep = -2; sentBpm = -1; lastPong = lastRebuild = now();
+        ready = false; modal = false; sentStep = -2; sentPlay = -1; sentBpm = -1; lastPong = lastRebuild = now();
         const auto root = juce::WebBrowserComponent::getResourceProviderRoot();
         auto opts = juce::WebBrowserComponent::Options {}
            #if JUCE_WINDOWS
@@ -52,7 +52,7 @@ private:
                 if (m["type"].toString() == "typing") { typing = (bool) m["on"]; return; }
                 if (m["type"].toString() == "pong") { lastPong = now(); return; }
                 if (m["type"].toString() == "modal") { modal = (bool) m["on"]; lastPong = now(); return; }
-                if (m["type"].toString() == "ready") { ready = true; sentStep = -2; sentBpm = -1; proc.uiOpened(); }
+                if (m["type"].toString() == "ready") { ready = true; sentStep = -2; sentPlay = -1; sentBpm = -1; proc.uiOpened(); }
                 proc.handleUiMessage (m);
             });
         if (browser) removeChildComponent (browser.get());
@@ -107,6 +107,8 @@ private:
         if (!ready) { int s, a, b; while (proc.popMidi (s, a, b)) {} return; }
         const int st = proc.uiStep();
         if (st != sentStep) { sentStep = st; emit (obj ({ { "type", "step" }, { "step", st } })); }
+        const int pl = proc.uiPlaying() ? 1 : 0;
+        if (pl != sentPlay) { sentPlay = pl; emit (obj ({ { "type", "play" }, { "value", pl == 1 } })); }
         const double bpm = proc.uiBpm();
         if (bpm != sentBpm) { sentBpm = bpm; emit (obj ({ { "type", "bpm" }, { "value", bpm } })); }
         int s, a, b;
